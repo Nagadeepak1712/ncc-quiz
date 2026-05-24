@@ -87,10 +87,35 @@ export const useAntiCheat = (onAutoSubmit: () => void) => {
     const newViolations = violations + 1;
     setViolations(newViolations);
     
+    // Play beep sound
+    try {
+      const AudioContextClass = window.AudioContext || (window as any).webkitAudioContext;
+      if (AudioContextClass) {
+        const audioCtx = new AudioContextClass();
+        const oscillator = audioCtx.createOscillator();
+        const gainNode = audioCtx.createGain();
+
+        oscillator.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+
+        oscillator.type = 'square';
+        oscillator.frequency.value = 800; // Harsh warning frequency
+        gainNode.gain.setValueAtTime(0.2, audioCtx.currentTime); // Volume control
+        
+        oscillator.start();
+        oscillator.stop(audioCtx.currentTime + 0.5); // 0.5 second beep
+      }
+    } catch (e) {
+      console.error('Audio beep failed', e);
+    }
+    
     // Any violation immediately submits the exam
     if (newViolations === 1) {
-      alert(`VIOLATION DETECTED: ${description}.\nYour exam has been automatically submitted.`);
-      onAutoSubmit();
+      // Small delay to allow the beep to start playing before alert blocks the thread
+      setTimeout(() => {
+        alert(`VIOLATION DETECTED: ${description}.\nYour exam has been automatically submitted.`);
+        onAutoSubmit();
+      }, 100);
     }
   };
 
